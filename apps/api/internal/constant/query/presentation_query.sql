@@ -6,9 +6,10 @@ WHERE id = $1;
 -- name: CreatePresentation :one
 -- Poll 0 is "nothing on screen yet". Starting moves to poll 1.
 INSERT INTO presentations
-  (currentpollindex, userId, title, prizePool, prizeCurrency)
+  (currentpollindex, userId, title, prizePool, prizeCurrency, stakeWei, poolMaxPlayers)
 VALUES
-  (0, sqlc.arg(user_id), sqlc.arg(title), sqlc.narg(prize_pool), sqlc.arg(prize_currency))
+  (0, sqlc.arg(user_id), sqlc.arg(title), sqlc.narg(prize_pool), sqlc.arg(prize_currency),
+   sqlc.narg(stake_wei), sqlc.narg(pool_max_players))
 RETURNING id;
 
 -- name: InsertPolls :exec
@@ -43,7 +44,9 @@ DELETE FROM polls WHERE presentationid = sqlc.arg(presentation_id);
 UPDATE presentations
 SET title = sqlc.arg(title),
   prizePool = sqlc.narg(prize_pool),
-  prizeCurrency = sqlc.arg(prize_currency)
+  prizeCurrency = sqlc.arg(prize_currency),
+  stakeWei = sqlc.narg(stake_wei),
+  poolMaxPlayers = sqlc.narg(pool_max_players)
 WHERE id = sqlc.arg(presentation_id);
 
 -- name: DeletePresentation :execrows

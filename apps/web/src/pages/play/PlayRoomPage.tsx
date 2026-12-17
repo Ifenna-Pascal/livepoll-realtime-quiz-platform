@@ -84,13 +84,24 @@ export default function PlayRoomPage() {
 
   const stage = !presentation.has_started ? (
     <PlayerLobbyStage
+      presentationId={id}
+      playerId={me.player_id}
+      playerToken={me.player_token}
       name={me.player_name}
       title={presentationTitle(presentation)}
       names={players.map((p) => p.player_name)}
       prize={presentation.prize}
+      stakeWei={presentation.stake_wei}
+      poolMaxPlayers={presentation.pool_max_players}
     />
   ) : presentation.has_finished ? (
-    <PlayerFinishedStage leaderboard={leaderboard} meId={me.player_id} name={me.player_name} />
+    <PlayerFinishedStage
+      presentationId={id}
+      leaderboard={leaderboard}
+      meId={me.player_id}
+      name={me.player_name}
+      staked={!!presentation.stake_wei}
+    />
   ) : poll ? (
     <PlayerPollStage
       key={poll.id}

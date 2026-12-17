@@ -2,10 +2,21 @@ import { CheckCircle2, Hourglass } from 'lucide-react'
 import type { Prize } from '../../api/types'
 import { PrizePoolBanner } from '../../components/prize/PrizePoolBanner'
 import { Avatar } from '../../components/ui/Avatar'
+import { StakePoolCard } from '../../components/staking/StakePoolCard'
 
-type Props = { name: string; title: string; names: string[]; prize?: Prize | null }
+type Props = {
+  presentationId: string
+  playerId: string
+  playerToken: string
+  name: string
+  title: string
+  names: string[]
+  prize?: Prize | null
+  stakeWei?: string | null
+  poolMaxPlayers?: number | null
+}
 
-export function PlayerLobbyStage({ name, title, names, prize }: Props) {
+export function PlayerLobbyStage({ presentationId, playerId, playerToken, name, title, names, prize, stakeWei, poolMaxPlayers }: Props) {
   return (
     <div className="relative mx-auto flex max-w-xl flex-col items-center px-4 py-14 text-center sm:py-20">
       <div className="relative">
@@ -19,6 +30,14 @@ export function PlayerLobbyStage({ name, title, names, prize }: Props) {
       <h2 className="mt-1 font-display text-4xl font-bold tracking-tight">You're in, {name}!</h2>
       <p className="mt-2 text-ink-300">Hang tight. The host will start the game soon.</p>
       {prize && <PrizePoolBanner prize={prize} className="mt-6 w-full max-w-md animate-fade-up" />}
+      <StakePoolCard
+        presentationId={presentationId}
+        playerId={playerId}
+        playerToken={playerToken}
+        stakeWei={stakeWei}
+        maxPlayers={poolMaxPlayers}
+        isHost={false}
+      />
       <div className="mt-8 flex items-center gap-2 text-sm text-ink-300">
         <Hourglass className="size-4 animate-spin text-brand-400 [animation-duration:3s]" />
         <span>

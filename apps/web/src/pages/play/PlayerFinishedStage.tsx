@@ -1,10 +1,11 @@
 import type { Leaderboard } from '../../api/types'
 import { FinalStandings } from '../../components/leaderboard/FinalStandings'
 import { formatMoney, ordinal } from '../../utils/format'
+import { StakeClaim } from '../../components/staking/StakeClaim'
 
-type Props = { leaderboard: Leaderboard | undefined; meId: string; name: string }
+type Props = { presentationId: string; leaderboard: Leaderboard | undefined; meId: string; name: string; staked?: boolean }
 
-export function PlayerFinishedStage({ leaderboard, meId, name }: Props) {
+export function PlayerFinishedStage({ presentationId, leaderboard, meId, name, staked }: Props) {
   const me = leaderboard?.entries.find((e) => e.player_id === meId)
   const scored = !!me && me.score > 0
   return (
@@ -23,6 +24,7 @@ export function PlayerFinishedStage({ leaderboard, meId, name }: Props) {
           You won {formatMoney(me.payout, leaderboard.prize.currency)}
         </p>
       )}
+      {staked && <StakeClaim presentationId={presentationId} playerId={meId} />}
       <div className="mt-10">
         <FinalStandings leaderboard={leaderboard} meId={meId} />
       </div>

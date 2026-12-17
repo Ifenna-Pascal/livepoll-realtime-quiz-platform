@@ -74,3 +74,27 @@ func TestSplitPrizeNeverPaysMoreThanPool(t *testing.T) {
 		}
 	}
 }
+
+func TestPaidEntriesMatchesWhoSplitPrizePays(t *testing.T) {
+	entries := []model.LeaderboardEntry{
+		{Rank: 1, PlayerID: "a", Score: 5},
+		{Rank: 2, PlayerID: "b", Score: 3},
+		{Rank: 2, PlayerID: "c", Score: 3},
+		{Rank: 4, PlayerID: "d", Score: 2}, // rank 4: not paid
+		{Rank: 5, PlayerID: "e", Score: 0}, // no score: not paid
+	}
+	SplitPrize(1000, entries)
+	paid := PaidEntries(entries)
+	if len(paid) != 3 {
+		t.Fatalf("paid = %v", paid)
+	}
+	for _, e := range entries {
+		inPaid := false
+		for _, p := range paid {
+			inPaid = inPaid || p.PlayerID == e.PlayerID
+		}
+		if (e.Payout > 0) != inPaid {
+			t.Fatalf("%s: payout %d but in PaidEntries = %v", e.PlayerID, e.Payout, inPaid)
+		}
+	}
+}

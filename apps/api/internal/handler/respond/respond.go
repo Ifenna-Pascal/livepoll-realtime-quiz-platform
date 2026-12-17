@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/ifenna-pascal/interactive-presentation/internal/constant/model"
+	"github.com/ifenna-pascal/interactive-presentation/internal/module/wallet"
 	"github.com/sirupsen/logrus"
 )
 
@@ -31,11 +32,24 @@ var known = map[error]mapped{
 	model.ErrNameTaken:                  {http.StatusConflict, "That name is already taken in this presentation."},
 	model.ErrPresentationAlreadyStarted: {http.StatusConflict, "The presentation has already started."},
 	model.ErrPresentationNotRunning:     {http.StatusConflict, "The presentation is not running (not started yet, or already finished)."},
+	model.ErrPoolNotStarted:             {http.StatusConflict, "The staking pool must be full and started on Sepolia before the quiz can start."},
+	model.ErrPoolContributionRequired:   {http.StatusForbidden, "Stake the required test ETH in this presentation's Sepolia pool before voting."},
 	model.ErrInvalidPlayerName:          {http.StatusBadRequest, "The `player_name` cannot be empty."},
 	model.ErrForbidden:                  {http.StatusForbidden, "Only the owner of the presentation can do this."},
 	model.ErrInvalidOption:              {http.StatusBadRequest, "The `key` is not an option of this poll."},
 	model.ErrVotingClosed:               {http.StatusConflict, "Voting on this poll is closed."},
 	model.ErrInvalidPlayer:              {http.StatusForbidden, "The player id or player token is invalid."},
+	wallet.ErrInvalidWallet:             {http.StatusBadRequest, "That is not a valid wallet address."},
+	wallet.ErrSignatureFormat:           {http.StatusBadRequest, "The signature must be 65 bytes of 0x-prefixed hex."},
+	wallet.ErrInvalidPlayer:             {http.StatusForbidden, "The player id or player token is invalid."},
+	wallet.ErrBadSignature:              {http.StatusForbidden, "The signature does not prove that you own this wallet."},
+	wallet.ErrNotJoined:                 {http.StatusConflict, "This wallet has not staked in this presentation's pool yet."},
+	wallet.ErrWalletTaken:               {http.StatusConflict, "This wallet is already linked to another player."},
+	wallet.ErrWalletLinked:              {http.StatusConflict, "This player is already linked to a different wallet."},
+	wallet.ErrNoWallet:                  {http.StatusNotFound, "No wallet is linked to this player."},
+	wallet.ErrNoPool:                    {http.StatusConflict, "This presentation has no staking pool."},
+	wallet.ErrNotFinished:               {http.StatusConflict, "Finish the presentation before settling the pool."},
+	wallet.ErrSettlementOff:             {http.StatusServiceUnavailable, "Settlement signing is not configured on this server."},
 	model.ErrInvalidRefreshToken:        {http.StatusUnauthorized, "The refresh token is invalid or expired. Please log in again."},
 }
 
@@ -45,6 +59,12 @@ func Error(c *gin.Context, logger *logrus.Logger, err error) {
 	var validation model.ValidationError
 	if errors.As(err, &validation) {
 		Message(c, http.StatusBadRequest, validation.Message)
+		return
+	}
+	var missing wallet.MissingWalletsError
+	if errors.As(err, &missing) {
+		// Safe to show: these are the names the players chose themselves.
+		Message(c, http.StatusConflict, missing.Error()+". Ask them to link their wallet, then try again.")
 		return
 	}
 	for target, m := range known {

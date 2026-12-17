@@ -3,6 +3,7 @@ package presentation
 import (
 	"database/sql"
 	"fmt"
+	"math/big"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +23,7 @@ const (
 	minTimeLimit      = 5
 	maxTimeLimit      = 600
 	maxPrizePool      = 1_000_000_000_000
+	maxStakeWei       = "1000000000000000000000"
 	defaultCurrency   = "NGN"
 )
 
@@ -36,6 +38,9 @@ func normalize(req *model.CreatePresentionRequestDTO) error {
 		return invalid("The title can be at most %d characters.", maxTitleLength)
 	}
 	if err := normalizePrize(req); err != nil {
+		return err
+	}
+	if err := normalizeStakePool(req); err != nil {
 		return err
 	}
 	if len(req.Polls) == 0 {
@@ -87,6 +92,26 @@ func normalize(req *model.CreatePresentionRequestDTO) error {
 	return nil
 }
 
+func normalizeStakePool(req *model.CreatePresentionRequestDTO) error {
+	if req.StakeWei == nil && req.PoolMaxPlayers == nil {
+		return nil
+	}
+	if req.StakeWei == nil || req.PoolMaxPlayers == nil {
+		return invalid("Set both the per-player stake and the pool player limit.")
+	}
+	stake := strings.TrimSpace(*req.StakeWei)
+	amount, ok := new(big.Int).SetString(stake, 10)
+	maximum, _ := new(big.Int).SetString(maxStakeWei, 10)
+	if !ok || amount.Sign() <= 0 || amount.Cmp(maximum) > 0 {
+		return invalid("The per-player stake must be a positive whole number of wei no greater than 1,000 ETH.")
+	}
+	if *req.PoolMaxPlayers < 2 || *req.PoolMaxPlayers > 100 {
+		return invalid("The pool player limit must be between 2 and 100.")
+	}
+	req.StakeWei = &stake
+	return nil
+}
+
 // normalizePrize treats a missing or zero prize as "no prize money".
 func normalizePrize(req *model.CreatePresentionRequestDTO) error {
 	req.PrizeCurrency = strings.ToUpper(strings.TrimSpace(req.PrizeCurrency))
@@ -111,6 +136,10 @@ func details(req *model.CreatePresentionRequestDTO) db.PresentationDetails {
 	d := db.PresentationDetails{Title: req.Title, PrizeCurrency: req.PrizeCurrency}
 	if req.PrizePool != nil {
 		d.PrizePool = sql.NullInt64{Int64: *req.PrizePool, Valid: true}
+	}
+	if req.StakeWei != nil {
+		d.StakeWei = sql.NullString{String: *req.StakeWei, Valid: true}
+		d.PoolMaxPlayers = sql.NullInt32{Int32: *req.PoolMaxPlayers, Valid: true}
 	}
 	return d
 }

@@ -16,6 +16,9 @@ export type PresentationInput = {
   /** Optional prize money in whole units of prize_currency. Omit for no prize. */
   prize_pool?: number
   prize_currency?: string
+  /** Fixed contribution per player in wei. Paired with pool_max_players. */
+  stake_wei?: string
+  pool_max_players?: number
   polls: PollInput[]
 }
 
@@ -38,6 +41,8 @@ export type Presentation = {
   has_finished: boolean
   is_owner: boolean
   prize: Prize | null
+  stake_wei?: string | null
+  pool_max_players?: number | null
   polls: PresentationPoll[]
 }
 

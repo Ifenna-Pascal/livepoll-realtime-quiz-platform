@@ -16,17 +16,20 @@ import (
 
 const createPresentation = `-- name: CreatePresentation :one
 INSERT INTO presentations
-  (currentpollindex, userId, title, prizePool, prizeCurrency)
+  (currentpollindex, userId, title, prizePool, prizeCurrency, stakeWei, poolMaxPlayers)
 VALUES
-  (0, $1, $2, $3, $4)
+  (0, $1, $2, $3, $4,
+   $5, $6)
 RETURNING id
 `
 
 type CreatePresentationParams struct {
-	UserID        uuid.NullUUID `db:"user_id" json:"user_id"`
-	Title         string        `db:"title" json:"title"`
-	PrizePool     sql.NullInt64 `db:"prize_pool" json:"prize_pool"`
-	PrizeCurrency string        `db:"prize_currency" json:"prize_currency"`
+	UserID         uuid.NullUUID  `db:"user_id" json:"user_id"`
+	Title          string         `db:"title" json:"title"`
+	PrizePool      sql.NullInt64  `db:"prize_pool" json:"prize_pool"`
+	PrizeCurrency  string         `db:"prize_currency" json:"prize_currency"`
+	StakeWei       sql.NullString `db:"stake_wei" json:"stake_wei"`
+	PoolMaxPlayers sql.NullInt32  `db:"pool_max_players" json:"pool_max_players"`
 }
 
 // Poll 0 is "nothing on screen yet". Starting moves to poll 1.
@@ -36,6 +39,8 @@ func (q *Queries) CreatePresentation(ctx context.Context, arg CreatePresentation
 		arg.Title,
 		arg.PrizePool,
 		arg.PrizeCurrency,
+		arg.StakeWei,
+		arg.PoolMaxPlayers,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -69,7 +74,7 @@ SET hasFinished = TRUE
 WHERE id = $1
   AND hasStarted = TRUE
   AND hasFinished = FALSE
-RETURNING id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency
+RETURNING id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency, stakewei, poolmaxplayers
 `
 
 // Returns no row unless the presentation is running.
@@ -86,6 +91,8 @@ func (q *Queries) FinishPresentation(ctx context.Context, presentationID uuid.UU
 		&i.Hasfinished,
 		&i.Prizepool,
 		&i.Prizecurrency,
+		&i.Stakewei,
+		&i.Poolmaxplayers,
 	)
 	return i, err
 }
@@ -162,7 +169,7 @@ func (q *Queries) GetPoll(ctx context.Context, presentationid uuid.UUID) (GetPol
 }
 
 const getPresentation = `-- name: GetPresentation :one
-SELECT id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency
+SELECT id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency, stakewei, poolmaxplayers
 FROM presentations
 WHERE id = $1
 `
@@ -180,6 +187,8 @@ func (q *Queries) GetPresentation(ctx context.Context, id uuid.UUID) (Presentati
 		&i.Hasfinished,
 		&i.Prizepool,
 		&i.Prizecurrency,
+		&i.Stakewei,
+		&i.Poolmaxplayers,
 	)
 	return i, err
 }
@@ -515,7 +524,7 @@ SET hasStarted = TRUE,
   currentpollindex = GREATEST(currentpollindex, 1)
 WHERE id = $1
   AND hasStarted = FALSE
-RETURNING id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency
+RETURNING id, currentpollindex, userid, hasstarted, createdat, title, hasfinished, prizepool, prizecurrency, stakewei, poolmaxplayers
 `
 
 // Closes player registration and displays the first poll, so a started
@@ -535,6 +544,8 @@ func (q *Queries) StartPresentation(ctx context.Context, presentationID uuid.UUI
 		&i.Hasfinished,
 		&i.Prizepool,
 		&i.Prizecurrency,
+		&i.Stakewei,
+		&i.Poolmaxplayers,
 	)
 	return i, err
 }
@@ -543,15 +554,19 @@ const updatePresentationDetails = `-- name: UpdatePresentationDetails :exec
 UPDATE presentations
 SET title = $1,
   prizePool = $2,
-  prizeCurrency = $3
-WHERE id = $4
+  prizeCurrency = $3,
+  stakeWei = $4,
+  poolMaxPlayers = $5
+WHERE id = $6
 `
 
 type UpdatePresentationDetailsParams struct {
-	Title          string        `db:"title" json:"title"`
-	PrizePool      sql.NullInt64 `db:"prize_pool" json:"prize_pool"`
-	PrizeCurrency  string        `db:"prize_currency" json:"prize_currency"`
-	PresentationID uuid.UUID     `db:"presentation_id" json:"presentation_id"`
+	Title          string         `db:"title" json:"title"`
+	PrizePool      sql.NullInt64  `db:"prize_pool" json:"prize_pool"`
+	PrizeCurrency  string         `db:"prize_currency" json:"prize_currency"`
+	StakeWei       sql.NullString `db:"stake_wei" json:"stake_wei"`
+	PoolMaxPlayers sql.NullInt32  `db:"pool_max_players" json:"pool_max_players"`
+	PresentationID uuid.UUID      `db:"presentation_id" json:"presentation_id"`
 }
 
 func (q *Queries) UpdatePresentationDetails(ctx context.Context, arg UpdatePresentationDetailsParams) error {
@@ -559,6 +574,8 @@ func (q *Queries) UpdatePresentationDetails(ctx context.Context, arg UpdatePrese
 		arg.Title,
 		arg.PrizePool,
 		arg.PrizeCurrency,
+		arg.StakeWei,
+		arg.PoolMaxPlayers,
 		arg.PresentationID,
 	)
 	return err

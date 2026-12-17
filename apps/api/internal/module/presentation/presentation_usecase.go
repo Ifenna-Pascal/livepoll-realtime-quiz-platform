@@ -125,8 +125,24 @@ func (s service) GetPresentation(ctx context.Context, viewerID *uuid.UUID, prese
 		HasFinished:      pres.Hasfinished,
 		IsOwner:          isOwner,
 		Prize:            model.NewPrize(pres.Prizepool.Int64, pres.Prizepool.Valid, pres.Prizecurrency),
+		StakeWei:         nullableStringPointer(pres.Stakewei),
+		PoolMaxPlayers:   nullableInt32Pointer(pres.Poolmaxplayers),
 		Polls:            polls,
 	}, nil
+}
+
+func nullableStringPointer(value sql.NullString) *string {
+	if !value.Valid {
+		return nil
+	}
+	return &value.String
+}
+
+func nullableInt32Pointer(value sql.NullInt32) *int32 {
+	if !value.Valid {
+		return nil
+	}
+	return &value.Int32
 }
 
 func (s service) GetCurrentPoll(ctx context.Context, presentationID uuid.UUID) (model.CurrentPoll, error) {

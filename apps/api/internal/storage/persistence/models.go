@@ -52,15 +52,17 @@ type Poll struct {
 }
 
 type Presentation struct {
-	ID               uuid.UUID     `db:"id" json:"id"`
-	Currentpollindex sql.NullInt32 `db:"currentpollindex" json:"currentpollindex"`
-	Userid           uuid.NullUUID `db:"userid" json:"userid"`
-	Hasstarted       bool          `db:"hasstarted" json:"hasstarted"`
-	Createdat        time.Time     `db:"createdat" json:"createdat"`
-	Title            string        `db:"title" json:"title"`
-	Hasfinished      bool          `db:"hasfinished" json:"hasfinished"`
-	Prizepool        sql.NullInt64 `db:"prizepool" json:"prizepool"`
-	Prizecurrency    string        `db:"prizecurrency" json:"prizecurrency"`
+	ID               uuid.UUID      `db:"id" json:"id"`
+	Currentpollindex sql.NullInt32  `db:"currentpollindex" json:"currentpollindex"`
+	Userid           uuid.NullUUID  `db:"userid" json:"userid"`
+	Hasstarted       bool           `db:"hasstarted" json:"hasstarted"`
+	Createdat        time.Time      `db:"createdat" json:"createdat"`
+	Title            string         `db:"title" json:"title"`
+	Hasfinished      bool           `db:"hasfinished" json:"hasfinished"`
+	Prizepool        sql.NullInt64  `db:"prizepool" json:"prizepool"`
+	Prizecurrency    string         `db:"prizecurrency" json:"prizecurrency"`
+	Stakewei         sql.NullString `db:"stakewei" json:"stakewei"`
+	Poolmaxplayers   sql.NullInt32  `db:"poolmaxplayers" json:"poolmaxplayers"`
 }
 
 type Session struct {

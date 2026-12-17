@@ -27,13 +27,23 @@ type Usecase interface {
 	RemovePlayer(ctx context.Context, userID, presentationID, playerID uuid.UUID) error
 }
 
-type service struct {
-	store     db.Store
-	publisher events.Publisher
+type PoolVerifier interface {
+	IsStarted(ctx context.Context, presentationID uuid.UUID) (bool, error)
+	IsContributor(ctx context.Context, presentationID, playerID uuid.UUID) (bool, error)
 }
 
-func Initialize(store db.Store, publisher events.Publisher) Usecase {
-	return &service{store: store, publisher: publisher}
+type service struct {
+	store        db.Store
+	publisher    events.Publisher
+	poolVerifier PoolVerifier
+}
+
+func Initialize(store db.Store, publisher events.Publisher, verifiers ...PoolVerifier) Usecase {
+	var verifier PoolVerifier
+	if len(verifiers) > 0 {
+		verifier = verifiers[0]
+	}
+	return &service{store: store, publisher: publisher, poolVerifier: verifier}
 }
 
 // RegisterPlayer adds a player while registration is open and returns the
@@ -102,8 +112,21 @@ func (s service) ListPlayers(ctx context.Context, presentationID uuid.UUID) ([]m
 }
 
 func (s service) StartPresentation(ctx context.Context, userID, presentationID uuid.UUID) error {
-	if _, err := s.store.GetOwnedPresentation(ctx, userID, presentationID); err != nil {
+	pres, err := s.store.GetOwnedPresentation(ctx, userID, presentationID)
+	if err != nil {
 		return err
+	}
+	if pres.Stakewei.Valid {
+		if s.poolVerifier == nil {
+			return errors.New("Sepolia pool verification is not configured")
+		}
+		started, err := s.poolVerifier.IsStarted(ctx, presentationID)
+		if err != nil {
+			return err
+		}
+		if !started {
+			return model.ErrPoolNotStarted
+		}
 	}
 	if err := s.store.StartPresentationTx(ctx, presentationID); err != nil {
 		return err

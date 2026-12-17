@@ -5,15 +5,18 @@ import "time"
 // PresentionResponseDTO is a presentation with all its polls. Correct answers
 // are included for the owner, and for polls that have been revealed.
 type PresentionResponseDTO struct {
-	ID               string                     `json:"id" example:"3fa85f64-5717-4562-b3fc-2c963f66afa6"`
-	Title            string                     `json:"title" example:"Friday tech quiz"`
-	CurrentPollIndex int32                      `json:"current_poll_index" example:"1"`
-	HasStarted       bool                       `json:"has_started" example:"false"`
-	HasFinished      bool                       `json:"has_finished" example:"false"`
-	IsOwner          bool                       `json:"is_owner" example:"false"`
+	ID               string `json:"id" example:"3fa85f64-5717-4562-b3fc-2c963f66afa6"`
+	Title            string `json:"title" example:"Friday tech quiz"`
+	CurrentPollIndex int32  `json:"current_poll_index" example:"1"`
+	HasStarted       bool   `json:"has_started" example:"false"`
+	HasFinished      bool   `json:"has_finished" example:"false"`
+	IsOwner          bool   `json:"is_owner" example:"false"`
 	// Prize is null when the presentation has no prize money.
-	Prize *Prize                     `json:"prize"`
-	Polls []PresentationResponsePoll `json:"polls"`
+	Prize *Prize `json:"prize"`
+	// StakeWei and PoolMaxPlayers are null when no staking pool is configured.
+	StakeWei       *string                    `json:"stake_wei,omitempty"`
+	PoolMaxPlayers *int32                     `json:"pool_max_players,omitempty"`
+	Polls          []PresentationResponsePoll `json:"polls"`
 }
 
 // Prize is the money the top 3 ranks share, in whole units of Currency.

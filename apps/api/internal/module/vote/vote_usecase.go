@@ -26,15 +26,43 @@ type Usecase interface {
 }
 
 type service struct {
-	store     db.Store
-	publisher events.Publisher
+	store        db.Store
+	publisher    events.Publisher
+	poolVerifier PoolVerifier
 }
 
-func Initialize(store db.Store, publisher events.Publisher) Usecase {
-	return &service{store: store, publisher: publisher}
+type PoolVerifier interface {
+	IsContributor(ctx context.Context, presentationID, playerID uuid.UUID) (bool, error)
+}
+
+func Initialize(store db.Store, publisher events.Publisher, verifiers ...PoolVerifier) Usecase {
+	var verifier PoolVerifier
+	if len(verifiers) > 0 {
+		verifier = verifiers[0]
+	}
+	return &service{store: store, publisher: publisher, poolVerifier: verifier}
 }
 
 func (s service) CreateVote(ctx context.Context, presentationID uuid.UUID, param model.CreateVoteRequestDTO) (model.VoteResult, error) {
+	pres, err := s.store.GetPresentation(ctx, presentationID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return model.VoteResult{}, model.ErrNotFound
+		}
+		return model.VoteResult{}, err
+	}
+	if pres.Stakewei.Valid {
+		if s.poolVerifier == nil {
+			return model.VoteResult{}, errors.New("Sepolia pool verification is not configured")
+		}
+		contributed, err := s.poolVerifier.IsContributor(ctx, presentationID, param.PlayerID)
+		if err != nil {
+			return model.VoteResult{}, err
+		}
+		if !contributed {
+			return model.VoteResult{}, model.ErrPoolContributionRequired
+		}
+	}
 	result, err := s.store.VoteCurrentPollTx(ctx, db.VoteParams{
 		PresentationID:   presentationID,
 		Pollid:           param.PollID,

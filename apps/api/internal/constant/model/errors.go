@@ -17,6 +17,8 @@ var (
 	ErrNameTaken                  = errors.New("player name already taken")
 	ErrPresentationAlreadyStarted = errors.New("presentation has already started")
 	ErrPresentationNotRunning     = errors.New("presentation is not running")
+	ErrPoolNotStarted             = errors.New("staking pool has not been started on Sepolia")
+	ErrPoolContributionRequired   = errors.New("player has not contributed to the Sepolia pool")
 	ErrInvalidPlayerName          = errors.New("player name cannot be empty")
 	// ErrForbidden means the logged-in user does not own the presentation.
 	ErrForbidden     = errors.New("only the owner of the presentation can do this")

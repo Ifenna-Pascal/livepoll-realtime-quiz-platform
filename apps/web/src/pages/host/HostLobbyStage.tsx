@@ -8,6 +8,8 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { pluralize } from '../../utils/format'
+import { StakePoolCard } from '../../components/staking/StakePoolCard'
+import type { StakePoolStatus } from '../../api/staking'
 
 type Props = {
   presentationId: string
@@ -16,9 +18,25 @@ type Props = {
   prize?: Prize | null
   starting: boolean
   onStart: () => void
+  stakeWei?: string | null
+  poolMaxPlayers?: number | null
+  poolStatus: StakePoolStatus | null
+  onPoolStatus: (status: StakePoolStatus | null) => void
 }
 
-export function HostLobbyStage({ presentationId, players, totalPolls, prize, starting, onStart }: Props) {
+export function HostLobbyStage({
+  presentationId,
+  players,
+  totalPolls,
+  prize,
+  starting,
+  onStart,
+  stakeWei,
+  poolMaxPlayers,
+  poolStatus,
+  onPoolStatus,
+}: Props) {
+  const poolReady = !stakeWei || poolStatus?.state === 3
   return (
     <div className="relative mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="animate-fade-up text-center">
@@ -29,6 +47,13 @@ export function HostLobbyStage({ presentationId, players, totalPolls, prize, sta
         <p className="mt-2 text-ink-300">Share the link. When everyone is in, start the show.</p>
       </div>
       {prize && <PrizePoolBanner prize={prize} className="mt-8" />}
+      <StakePoolCard
+        presentationId={presentationId}
+        stakeWei={stakeWei}
+        maxPlayers={poolMaxPlayers}
+        isHost
+        onStatus={onPoolStatus}
+      />
       <Card className={prize ? 'mt-4 p-5 sm:p-6' : 'mt-8 p-5 sm:p-6'}>
         <ShareCard presentationId={presentationId} />
       </Card>
@@ -57,10 +82,18 @@ export function HostLobbyStage({ presentationId, players, totalPolls, prize, sta
         </div>
       </Card>
       <div className="mt-8 flex flex-col items-center gap-2">
-        <Button size="xl" onClick={onStart} loading={starting} className="w-full animate-pulse-ring sm:w-auto sm:px-12">
+        <Button
+          size="xl"
+          onClick={onStart}
+          loading={starting}
+          disabled={!poolReady}
+          className="w-full animate-pulse-ring sm:w-auto sm:px-12"
+        >
           <Play className="size-5" /> Start presentation
         </Button>
-        <p className="text-xs text-ink-400">Once started, new players can't join.</p>
+        <p className="text-xs text-ink-400">
+          {poolReady ? "Once started, new players can't join." : 'The pool must be full and confirmed before the quiz can start.'}
+        </p>
       </div>
     </div>
   )

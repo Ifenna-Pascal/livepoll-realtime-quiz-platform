@@ -19,8 +19,10 @@ export const MAX_PRIZE = 1_000_000_000_000
 
 /** The editor's prize state. amount is digits only ('' when empty). */
 export type DraftPrize = { enabled: boolean; amount: string; currency: string }
+export type DraftStakePool = { enabled: boolean; stakeEth: string; maxPlayers: string }
 
 export const NO_PRIZE: DraftPrize = { enabled: false, amount: '', currency: 'NGN' }
+export const NO_STAKE_POOL: DraftStakePool = { enabled: false, stakeEth: '', maxPlayers: '8' }
 
 export function prizeToDraft(prize: Prize | null): DraftPrize {
   return prize ? { enabled: true, amount: String(prize.pool), currency: prize.currency } : NO_PRIZE
@@ -30,6 +32,37 @@ export function prizeToDraft(prize: Prize | null): DraftPrize {
 export function isPrizeInvalid(prize: DraftPrize) {
   const amount = Number(prize.amount)
   return prize.enabled && !(Number.isInteger(amount) && amount >= 1 && amount <= MAX_PRIZE)
+}
+
+export function stakeEthToWei(value: string): string | null {
+  const trimmed = value.trim()
+  if (!/^\d+(?:\.\d{1,18})?$/.test(trimmed)) return null
+  const [whole, fraction = ''] = trimmed.split('.')
+  const wei = BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, '0') || '0')
+  const maxWei = 1000n * 10n ** 18n
+  return wei > 0n && wei <= maxWei ? wei.toString() : null
+}
+
+export function isStakePoolInvalid(pool: DraftStakePool) {
+  if (!pool.enabled) return false
+  const maxPlayers = Number(pool.maxPlayers)
+  return (
+    stakeEthToWei(pool.stakeEth) === null ||
+    !Number.isInteger(maxPlayers) ||
+    maxPlayers < 2 ||
+    maxPlayers > 100
+  )
+}
+
+export function stakePoolToDraft(stakeWei?: string | null, maxPlayers?: number | null): DraftStakePool {
+  if (!stakeWei || !maxPlayers) return NO_STAKE_POOL
+  const whole = BigInt(stakeWei) / 10n ** 18n
+  const remainder = (BigInt(stakeWei) % 10n ** 18n).toString().padStart(18, '0').replace(/0+$/, '')
+  return {
+    enabled: true,
+    stakeEth: remainder ? `${whole}.${remainder}` : whole.toString(),
+    maxPlayers: String(maxPlayers),
+  }
 }
 
 export function blankOption(): DraftOption {
@@ -77,10 +110,21 @@ export function findDraftProblems(polls: DraftPoll[]): DraftProblem[] {
 }
 
 /** Drops empty answers and gives the rest keys A, B, C… A prize that is switched off is left out. */
-export function draftToInput(title: string, polls: DraftPoll[], prize: DraftPrize = NO_PRIZE): PresentationInput {
+export function draftToInput(
+  title: string,
+  polls: DraftPoll[],
+  prize: DraftPrize = NO_PRIZE,
+  stakePool: DraftStakePool = NO_STAKE_POOL,
+): PresentationInput {
   return {
     title: title.trim(),
     ...(prize.enabled && Number(prize.amount) > 0 ? { prize_pool: Number(prize.amount), prize_currency: prize.currency } : {}),
+    ...(stakePool.enabled
+      ? {
+          stake_wei: stakeEthToWei(stakePool.stakeEth) ?? undefined,
+          pool_max_players: Number(stakePool.maxPlayers),
+        }
+      : {}),
     polls: polls.map((p) => ({
       question: p.question.trim(),
       time_limit_seconds: p.timeLimit,

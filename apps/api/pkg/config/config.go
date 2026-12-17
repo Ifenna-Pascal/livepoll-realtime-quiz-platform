@@ -27,6 +27,21 @@ type Config struct {
 	// call the API, e.g. "https://app.example.com,http://localhost:5173".
 	// Empty allows every website.
 	CORSAllowedOrigins string `mapstructure:"CORS_ALLOWED_ORIGINS"`
+
+	SepoliaRPCURL string `mapstructure:"SEPOLIA_RPC_URL"`
+	// SepoliaEscrowContract is the deployed QuizPoolManager address. (The
+	// name is kept so existing deployments keep working.)
+	SepoliaEscrowContract string `mapstructure:"SEPOLIA_ESCROW_CONTRACT"`
+
+	// ChainID is part of what the resolver signs, so a result signed for
+	// one network can never be replayed on another. Sepolia is 11155111.
+	ChainID uint64 `mapstructure:"CHAIN_ID"`
+	// ResolverPrivateKey is the key of the wallet the contract trusts to
+	// announce results (its RESOLVER_ADDRESS at deploy time). Keep it secret:
+	// set it as an environment variable, never commit it.
+	ResolverPrivateKey string `mapstructure:"RESOLVER_PRIVATE_KEY"`
+	// SettlementValidity is how long a signed result can be submitted.
+	SettlementValidity time.Duration `mapstructure:"SETTLEMENT_VALIDITY"`
 }
 
 const devKeyMarker = "dev-only"
@@ -64,6 +79,18 @@ func (c Config) Validate() error {
 			return errors.New("CORS_ALLOWED_ORIGINS must list the frontend's URL in production")
 		}
 	}
+	if (c.SepoliaRPCURL == "") != (c.SepoliaEscrowContract == "") {
+		return errors.New("SEPOLIA_RPC_URL and SEPOLIA_ESCROW_CONTRACT must be set together")
+	}
+	if c.ResolverPrivateKey != "" && c.SepoliaEscrowContract == "" {
+		return errors.New("RESOLVER_PRIVATE_KEY needs SEPOLIA_ESCROW_CONTRACT to be set")
+	}
+	if c.ChainID == 0 {
+		return errors.New("CHAIN_ID must be set, e.g. 11155111 for Sepolia")
+	}
+	if c.SettlementValidity <= 0 {
+		return errors.New("SETTLEMENT_VALIDITY must be set, e.g. 24h")
+	}
 	return nil
 }
 
@@ -74,6 +101,8 @@ func LoadConfig(path string) (config Config, err error) {
 	viper.SetConfigName("app")
 	viper.SetConfigType("env")
 	viper.AutomaticEnv()
+	viper.SetDefault("CHAIN_ID", 11155111) // Sepolia
+	viper.SetDefault("SETTLEMENT_VALIDITY", "24h")
 
 	// Register every key so environment variables work without app.env.
 	t := reflect.TypeOf(config)

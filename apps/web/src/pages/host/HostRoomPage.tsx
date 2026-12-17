@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Pencil, QrCode, X } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import type { Player } from '../../api/types'
+import type { StakePoolStatus } from '../../api/staking'
 import { useAuth } from '../../auth/context'
 import { ChatPanel } from '../../components/chat/ChatPanel'
 import { ConnectionBadge } from '../../components/feedback/ConnectionBadge'
@@ -38,6 +39,8 @@ export default function HostRoomPage() {
   const [visibleTab, setVisibleTab] = useState<SideTab | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [removing, setRemoving] = useState<Player | null>(null)
+  const [poolStatus, setPoolStatus] = useState<StakePoolStatus | null>(null)
+  const onPoolStatus = useCallback((status: StakePoolStatus | null) => setPoolStatus(status), [])
 
   useNewArrivals(room.players, (fresh) =>
     toast(fresh.length === 1 ? `${fresh[0].player_name} joined` : `${fresh.length} players joined`, 'join'),
@@ -73,6 +76,10 @@ export default function HostRoomPage() {
       players={players}
       totalPolls={presentation.polls.length}
       prize={presentation.prize}
+      stakeWei={presentation.stake_wei}
+      poolMaxPlayers={presentation.pool_max_players}
+      poolStatus={poolStatus}
+      onPoolStatus={onPoolStatus}
       starting={actions.busy === 'start'}
       onStart={() => {
         if (!players.length && !window.confirm('Nobody has joined yet. Start anyway? No one can join after you start.')) return
@@ -80,7 +87,14 @@ export default function HostRoomPage() {
       }}
     />
   ) : presentation.has_finished ? (
-    <HostFinishedStage leaderboard={leaderboard} playerCount={players.length} totalPolls={presentation.polls.length} />
+    <HostFinishedStage
+      presentationId={id}
+      leaderboard={leaderboard}
+      playerCount={players.length}
+      totalPolls={presentation.polls.length}
+      stakeWei={presentation.stake_wei}
+      poolMaxPlayers={presentation.pool_max_players}
+    />
   ) : poll ? (
     <HostLiveStage
       presentation={presentation}

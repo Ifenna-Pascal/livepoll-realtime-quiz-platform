@@ -30,6 +30,11 @@ services:
   web:
     build:
       context: ../web
+      # Public values only (no secrets). Override them in your shell or in a
+      # .env file next to this compose file.
+      args:
+        VITE_SEPOLIA_ESCROW_CONTRACT: ${VITE_SEPOLIA_ESCROW_CONTRACT:-0xd00632da9ebbed086baa3b8a3a8a8b106334b6a4}
+        VITE_SEPOLIA_RPC_URL: ${VITE_SEPOLIA_RPC_URL:-https://ethereum-sepolia-rpc.publicnode.com}
     ports:
       - "3000:80"
     depends_on:

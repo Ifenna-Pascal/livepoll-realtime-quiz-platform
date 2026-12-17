@@ -53,6 +53,20 @@ func SplitPrize(pool int64, entries []model.LeaderboardEntry) {
 	}
 }
 
+// PaidEntries returns the entries that share the prize, in their original
+// order (best rank first when the leaderboard order is kept). The settlement
+// sent to the smart contract uses exactly this set, so the on-chain split
+// and the split shown in the app can never disagree about who is paid.
+func PaidEntries(entries []model.LeaderboardEntry) []model.LeaderboardEntry {
+	paid := make([]model.LeaderboardEntry, 0, PaidRanks)
+	for _, e := range entries {
+		if isPaid(e) {
+			paid = append(paid, e)
+		}
+	}
+	return paid
+}
+
 func isPaid(e model.LeaderboardEntry) bool {
 	return e.Score > 0 && e.Rank >= 1 && e.Rank <= PaidRanks
 }

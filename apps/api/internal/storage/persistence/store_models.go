@@ -31,7 +31,9 @@ type RotateSessionParams struct {
 // PresentationDetails is everything about a presentation except its polls.
 // PrizePool is NULL when there is no prize money.
 type PresentationDetails struct {
-	Title         string
-	PrizePool     sql.NullInt64
-	PrizeCurrency string
+	Title          string
+	PrizePool      sql.NullInt64
+	PrizeCurrency  string
+	StakeWei       sql.NullString
+	PoolMaxPlayers sql.NullInt32
 }

@@ -12,7 +12,11 @@ type CreatePresentionRequestDTO struct {
 	PrizePool *int64 `json:"prize_pool,omitempty" example:"50000"`
 	// PrizeCurrency is an ISO 4217 code. Defaults to NGN.
 	PrizeCurrency string `json:"prize_currency,omitempty" example:"NGN"`
-	Polls         []Poll `json:"polls"`
+	// StakeWei is the fixed Sepolia ETH contribution required from each player.
+	// Set it together with PoolMaxPlayers to enable a staking pool.
+	StakeWei       *string `json:"stake_wei,omitempty" example:"20000000000"`
+	PoolMaxPlayers *int32  `json:"pool_max_players,omitempty" example:"8"`
+	Polls          []Poll  `json:"polls"`
 }
 
 // CreateVoteRequestDTO represents the request model for creating a vote.

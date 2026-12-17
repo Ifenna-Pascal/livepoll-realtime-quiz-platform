@@ -146,10 +146,12 @@ func (store *SQLStore) CreatePresentationTx(ctx context.Context, userID uuid.UUI
 	err := store.execTx(ctx, func(q *Queries) error {
 		var err error
 		id, err = q.CreatePresentation(ctx, CreatePresentationParams{
-			UserID:        uuid.NullUUID{UUID: userID, Valid: true},
-			Title:         details.Title,
-			PrizePool:     details.PrizePool,
-			PrizeCurrency: details.PrizeCurrency,
+			UserID:         uuid.NullUUID{UUID: userID, Valid: true},
+			Title:          details.Title,
+			PrizePool:      details.PrizePool,
+			PrizeCurrency:  details.PrizeCurrency,
+			StakeWei:       details.StakeWei,
+			PoolMaxPlayers: details.PoolMaxPlayers,
 		})
 		if err != nil {
 			return err
@@ -168,6 +170,8 @@ func (store *SQLStore) ReplacePresentationTx(ctx context.Context, presentationID
 			Title:          details.Title,
 			PrizePool:      details.PrizePool,
 			PrizeCurrency:  details.PrizeCurrency,
+			StakeWei:       details.StakeWei,
+			PoolMaxPlayers: details.PoolMaxPlayers,
 			PresentationID: presentationID,
 		}); err != nil {
 			return err

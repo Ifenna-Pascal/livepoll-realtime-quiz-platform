@@ -10,10 +10,28 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { FullPageSpinner } from '../../components/ui/FullPageSpinner'
 import { useDocumentTitle } from '../../hooks/ui'
 import { useResource } from '../../hooks/useResource'
-import { blankPoll, type DraftPoll, type DraftPrize, draftToInput, findDraftProblems, isPrizeInvalid, moveItem, NO_PRIZE, presentationToDraft, prizeToDraft, samplePolls, uid } from './draft'
+import {
+  blankPoll,
+  type DraftPoll,
+  type DraftPrize,
+  type DraftStakePool,
+  draftToInput,
+  findDraftProblems,
+  isPrizeInvalid,
+  isStakePoolInvalid,
+  moveItem,
+  NO_PRIZE,
+  NO_STAKE_POOL,
+  presentationToDraft,
+  prizeToDraft,
+  samplePolls,
+  stakePoolToDraft,
+  uid,
+} from './draft'
 import { EditorFooter } from './EditorFooter'
 import { PollEditorCard } from './PollEditorCard'
 import { PrizeEditor } from './PrizeEditor'
+import { StakePoolEditor } from './StakePoolEditor'
 
 /** Creates a presentation, or edits one (/presentations/:id/edit) before it starts. */
 export default function EditorPage() {
@@ -27,6 +45,7 @@ export default function EditorPage() {
   const [title, setTitle] = useState('')
   const [polls, setPolls] = useState<DraftPoll[]>(() => [blankPoll()])
   const [prize, setPrize] = useState<DraftPrize>(NO_PRIZE)
+  const [stakePool, setStakePool] = useState<DraftStakePool>(NO_STAKE_POOL)
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -35,6 +54,7 @@ export default function EditorPage() {
     setTitle(existing.data.title)
     setPolls(presentationToDraft(existing.data))
     setPrize(prizeToDraft(existing.data.prize))
+    setStakePool(stakePoolToDraft(existing.data.stake_wei, existing.data.pool_max_players))
   }, [existing.data])
 
   if (editing && existing.loading && !existing.data) return <FullPageSpinner />
@@ -60,9 +80,10 @@ export default function EditorPage() {
     setSubmitted(true)
     if (!valid) return toast('Every question needs text, at least two answers and 5–600 seconds.', 'error')
     if (isPrizeInvalid(prize)) return toast('Enter a prize amount, or turn prize money off.', 'error')
+    if (isStakePoolInvalid(stakePool)) return toast('Enter a valid Sepolia stake and pool size, or turn the pool off.', 'error')
     setSaving(true)
     try {
-      const input = draftToInput(title, polls, prize)
+      const input = draftToInput(title, polls, prize, stakePool)
       if (editing) {
         await updatePresentation(id!, input)
         toast('Changes saved', 'success')
@@ -115,6 +136,7 @@ export default function EditorPage() {
         </Card>
 
         <PrizeEditor prize={prize} onChange={setPrize} invalid={submitted && isPrizeInvalid(prize)} />
+        <StakePoolEditor pool={stakePool} onChange={setStakePool} invalid={submitted && isStakePoolInvalid(stakePool)} />
 
         <ol className="mt-4 space-y-4">
           {polls.map((poll, index) => (
